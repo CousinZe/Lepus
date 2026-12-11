@@ -36,7 +36,6 @@
 - `src/cmd/petrel` 可执行入口（native）
 - `testdata` 示例程序（`.pl12`）、文法 `syntax.bnf`、行为金标 `golden/`
 - `tools/golden.ps1` 金标生成与差分脚本
-- `plan.md` 分阶段实现计划与进度跟踪
 
 依赖方向严格自底向上，不允许反向引用：`util`（无内部依赖）→ `source` → `exc` / `syntax`
 → `core` → `elab` → `cli` → `cmd/petrel`；其中 `core` / `elab` / `cli` 也各自直接依赖
@@ -134,4 +133,4 @@ powershell -NoProfile -File tools/golden.ps1 -Mode moon
 - [MoonBit](https://docs.moonbitlang.com)（module `doki7/lepus`，`preferred_target = "wasm-gc"`）
 - 库包在 `wasm-gc` 与 `native` 下均可编译；可执行入口 `src/cmd/petrel` 仅 `native`
 - 开发循环：`moon fmt` → `moon check --target wasm-gc` → `moon test --target wasm-gc`
-- 编码约定与工具说明见 [AGENTS.md](AGENTS.md)，分阶段计划见 [plan.md](plan.md)
+- 编码约定与工具说明见 [AGENTS.md](AGENTS.md)
