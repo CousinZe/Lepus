@@ -1,30 +1,28 @@
-# lepus（天兔座）
+# Lepus “天兔座”
 
-*试验性依值类型 Lambda 演算 —— 一个教学实现*
+一个教学用依值类型演算系统实现。
 
 ---
 
 **lepus** 是一门试验性依值类型 Lambda 演算（dependent type theory）的 **教学实现**
-（pedagogical implementation）：它的首要目标是**把一个依赖类型检查器的骨架讲清楚**，
-而不是做一个完备的证明助手或高性能内核。
+（pedagogical implementation），首要目标是**把一个依赖类型检查器的骨架讲清楚**。
 
 代码按"读得懂"来组织：每个包对应一个清晰的概念，核心数据结构与算法都保留了展开的、
 便于逐步推演的写法，注释用简体中文说明**为什么**这样设计，而不只是复述代码在做什么。
 它适合作为学习以下主题的参考读物：
 
-- 局部无名（Locally Nameless）表示法与非德布鲁因层级（de Bruijn Level, DBL）
+- 局部无名（Locally Nameless）表示法
 - 基于语法弱首范式（Syntactical WHNF）的定义相等性检查
 - 双向类型检查（bidirectional type checking）的推断 / 检查两种模式
 - 元变量（metavariable）的分配、命名、来源追溯与约束收集
 - 从具体语法到核心项的繁饰（elaboration），以及"只收集约束、不求解"的繁饰器分工
 - 显式栈 + fuel 预算替代深递归（对 wasm 等浅栈后端友好）
-- 把对象身份（object identity）显式化为可比较、可哈希的 id 字段
 
 ---
 
 目录结构（MoonBit module，根目录即 `moon.mod`）：
 
-- `src/util` 小工具：`SnocList`（持久尾插表）、`TextUtil`（含 `𝔻` 与下标字符打印）
+- `src/util` 小工具：`SnocList`（持久尾插表）、`TextUtil`（下标字符打印）
 - `src/source` `SourceLoc` 与 `ILocated`
 - `src/exc` 错误族：公共载荷 `PetrelExc`（消息 / 位置 / 事后追加的踪迹）+
   `LexicalError` / `ParseError` / `TypeError` 三个 `suberror`
@@ -32,7 +30,7 @@
 - `src/core` 核心：`Name`、`CoreTerm`、`Subst` / `NaiveSubst`、`Context` / `LocalContext`、
   `NaiveChecker`、`InferCheck`
 - `src/elab` 繁饰：`Scope`、`MetaSource`、`MetaSolve`、`MetaContext`、`IElaborator`、`MCElaborator`
-- `src/cli` 命令行与 REPL 的库实现（IO 经 `CliIo` 抽象，核心全同步）
+- `src/cli` 命令行与 REPL 的库实现
 - `src/cmd/petrel` 可执行入口（native）
 - `testdata` 示例程序（`.pl12`）、文法 `syntax.bnf`、行为金标 `golden/`
 - `tools/golden.ps1` 金标生成与差分脚本
