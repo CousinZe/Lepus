@@ -47,19 +47,40 @@ if ($Mode -eq "java") {
     }
 } else {
     $env:NO_COLOR = "1"
-    $failures = 0
-    foreach ($src in Get-ChildItem "$ExampleDir/*.pl12") {
-        $golden = Join-Path $GoldenDir ($src.BaseName + ".out")
-        $exitFile = Join-Path $GoldenDir ($src.BaseName + ".exit")
-        $expected = ([System.IO.File]::ReadAllLines($golden)) -join "`n"
-        $expectedCode = [System.IO.File]::ReadAllText($exitFile).Trim()
-        $actual = (& cmd /c "moon run src/cmd/petrel -- 2>&1 `"$($src.FullName)`"") -join "`n"
-        if ($actual -ne $expected -or "$LASTEXITCODE" -ne $expectedCode) {
-            $failures++
-            Write-Host "DIFF: $($src.Name)" -ForegroundColor Red
-        } else {
-            Write-Host "OK: $($src.Name)" -ForegroundColor Green
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    Push-Location $RepoRoot
+    try {
+        # 先构建可执行文件，避免 moon run 的编译告警混进差分输出
+        & moon build --target native src/cmd/petrel | Out-Null
+        $exe = Join-Path $RepoRoot "_build/native/debug/build/src/cmd/petrel/petrel.exe"
+        $failures = 0
+        foreach ($src in Get-ChildItem "$ExampleDir/*.pl12") {
+            $golden = Join-Path $GoldenDir ($src.BaseName + ".out")
+            $exitFile = Join-Path $GoldenDir ($src.BaseName + ".exit")
+            $expected = ([System.IO.File]::ReadAllLines($golden, $utf8)) -join "`n"
+            $expectedCode = [System.IO.File]::ReadAllText($exitFile, $utf8).Trim()
+
+            # 用文件重定向捕获输出并显式按 UTF-8 读取：
+            # PowerShell 5.1 的 2>&1 会把 stderr 包成 ErrorRecord，且按 ANSI 解码中文/λ
+            $outFile = [System.IO.Path]::GetTempFileName()
+            $errFile = [System.IO.Path]::GetTempFileName()
+            $proc = Start-Process -FilePath $exe -ArgumentList @($src.FullName) -NoNewWindow -Wait -PassThru `
+                -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+            $code = $proc.ExitCode
+            # 金标由 `cmd /c ... 2>&1` 生成：标准输出在前，标准错误在后
+            $actual = (@([System.IO.File]::ReadAllLines($outFile, $utf8)) +
+                       @([System.IO.File]::ReadAllLines($errFile, $utf8))) -join "`n"
+            Remove-Item $outFile, $errFile -ErrorAction SilentlyContinue
+
+            if ($actual -ne $expected -or "$code" -ne $expectedCode) {
+                $failures++
+                Write-Host "DIFF: $($src.Name) (exit=$code, 期望 $expectedCode)" -ForegroundColor Red
+            } else {
+                Write-Host "OK: $($src.Name)" -ForegroundColor Green
+            }
         }
+        if ($failures -gt 0) { exit 1 }
+    } finally {
+        Pop-Location
     }
-    if ($failures -gt 0) { exit 1 }
 }

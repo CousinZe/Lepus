@@ -122,3 +122,10 @@ pub fn Scope::put_nil(
 ) -> ScopeEntry? {
   self.put(name, free, @source.nil_sentinel())
 }
+
+///|
+/// 本层全部条目（按登记先后）。对应 Java 版 `Scope.entries()`，
+/// 供 CLI 的 `:env` 指令遍历全局语境。
+pub fn Scope::entries(self : Scope) -> Map[String, ScopeEntry] {
+  self.entries
+}

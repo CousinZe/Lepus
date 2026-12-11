@@ -1,0 +1,10 @@
+import {
+  "moonbitlang/core/env",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/x/fs",
+  "doki7/lepus/src/cli",
+}
+
+supported_targets = "-all+native"
+
+pkgtype(kind: "executable")

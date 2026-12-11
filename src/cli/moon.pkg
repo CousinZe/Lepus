@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/debug",
+  "doki7/lepus/src/exc",
+  "doki7/lepus/src/syntax",
+  "doki7/lepus/src/core",
+  "doki7/lepus/src/elab",
+}

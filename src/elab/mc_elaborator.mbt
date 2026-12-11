@@ -39,6 +39,13 @@ pub fn MCElaborator::global_scope(self : MCElaborator) -> Scope {
 }
 
 ///|
+/// 繁饰所用的内核类型检查器。对应 Java 版 `MCElaborator.checker()`，
+/// 供 CLI 的 `:whnf` 指令归约核心项。
+pub fn MCElaborator::checker(self : MCElaborator) -> &@core.ITypeChecker {
+  self.checker
+}
+
+///|
 /// 逐条繁饰程序中的命令。
 pub fn MCElaborator::elaborate_program(
   self : MCElaborator,

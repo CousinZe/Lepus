@@ -136,5 +136,24 @@ TL;DR：lepus 根目录直接作为 MoonBit module（moon CLI 管理，preferred
         `InferCheck.defEq` 补未解元变量按身份判等（原实现落到 default 分支直接
         返回 false，导致同一元变量应用两侧也不相等）；syntax 侧新增 ast_factory.mbt
         供手工拼装 AST
-- [ ] Phase 5 CLI + REPL
+- [x] Phase 5 CLI + REPL：
+      - src/cli（库包，全目标可编译）：CliIo 抽象（输出 + 文件读取）+ ScriptIo
+        内存实现、Session、parse_args/CliArgs、Prepared/prepare 批处理阶段、
+        Repl 一步一行的状态机（banner/prompt/feed/finish）、run 同步主流程
+        （批处理文件 + 预读行驱动的 REPL）、checkBufferState/hasUnclosedComment/
+        isCommandStart、多行缓冲与 `:type/:whnf/:env/:load/:reset/:cancel/:help/:quit`
+        元指令、ANSI 着色与 printIndented 缩进、错误统一走 PetrelExc::format
+      - src/cmd/petrel（native 可执行入口）：StdioIo 缓冲输出 + 异步刷出、异步读
+        stdin 驱动同一套 Repl step API，交互式提示符即时显示；`NO_COLOR`/`TERM=dumb`
+        判定着色；退出码透传
+      - elab 侧补 `Scope::entries()` 与 `MCElaborator::checker()` 访问器
+      - 测试：cli_wbtest.mbt 移植 CLIMainTest 2 组（交互式多行输入/求值/错误恢复/
+        重置/ANSI、批处理文件 + `-i` + 失败退出码）
+      - 验收：moon test --target wasm-gc 134/134 全绿；moon check（wasm-gc 与
+        native）0 errors；`tools/golden.ps1 -Mode moon` 对 church.pl12 /
+        import-this.pl12 差分零差异（退出码 0 / 1 一致）
+      - 备注：core 的 `@stdio` 在 wasm-gc/js 下是 polyfill（直接 raise），故 CLI
+        核心保持全同步，进程入口才用异步 IO；golden 脚本改用「先 `moon build
+        --target native` 再直接跑可执行文件 + 文件重定向按 UTF-8 读取」，避免
+        `moon run` 的编译告警与 PowerShell 5.1 的 ANSI 解码混进差分
 - [ ] Phase 6 Web Playground
