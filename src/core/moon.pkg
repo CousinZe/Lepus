@@ -1,0 +1,8 @@
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/hashmap",
+  "moonbitlang/core/immut/hashset",
+  "doki7/lepus/src/source",
+  "doki7/lepus/src/exc",
+  "doki7/lepus/src/util",
+}

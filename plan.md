@@ -98,7 +98,25 @@ TL;DR：lepus 根目录直接作为 MoonBit module（moon CLI 管理，preferred
       - 备注：parser 统一 `raise Error` 覆盖 Lexical+Parse 两类 suberror（对应 Java
         `throws SyntaxError`）；BigInt 优先级边界用 compare_int(±2^31) 替代
         intValueExact；`while true` 函数尾部配 abort 兜底（MoonBit loop 系迭代结构）
-- [ ] Phase 3 core
+- [x] Phase 3 core：
+      - src/core：Name/FreeName（全局单调 id 替身 @ObjectIdentity）、CoreTerm（缓存
+        looseBound/hasMeta 的构造子字段 + 智能构造器 ann/var_of/var_dbi/meta/lam/app/
+        app_spine/pi/univ，显式栈版 is_locally_closed/Eq/to_string_with_fuel）、
+        ISubst（默认方法改写为带约束的泛型函数 isubst_*）、Subst（fuel 递归 + 显式栈
+        回退，inst/inst_n/open/close/subst_free/subst 与参数化 subst_* 变体）、
+        NaiveSubst、IContext/Context/LocalContext（@immut/hashmap + SnocList，fork O(1)）、
+        MetaEntry、IMetaContextRead（NoMeta/RejectMeta）、ITypeChecker、NaiveChecker、
+        InferCheck（whnf 循环 + defEq 显式栈）、term_util
+      - 测试：core_term_wbtest.mbt（CoreTermTest 8 组）、subst_wbtest.mbt
+        （SubstTestBase 6 组 × 燃料 0/1/2/3/128 + NaiveSubst，含结构共享与
+        10000 层递归切栈）、context_wbtest.mbt（ContextTest 2 组）、
+        infer_check_wbtest.mbt（InferCheckTestBase 的 WHNF/defEq 15 组 × 两实现 +
+        InferCheck 专有 2 组）、naive_checker_wbtest.mbt（双向检查 5 组）；
+        共享辅助抽到 core_test_util_wbtest.mbt
+      - 验收：moon test --target wasm-gc 122/122 全绿；moon check 0 errors
+      - 备注：依赖 elab.MetaContext 的用例（元变量解引用/求解/同余）待 Phase 4；
+        Java `assertThrows(AssertionError)` 的断言路径在 MoonBit 为 abort 不可捕获，
+        只移植合法流程与隔离性断言
 - [ ] Phase 4 elab
 - [ ] Phase 5 CLI + REPL
 - [ ] Phase 6 Web Playground
