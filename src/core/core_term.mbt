@@ -14,8 +14,8 @@ pub enum CoreTerm {
   Meta(MetaData)
   /// (varName, body, loc, looseBound, hasMeta)
   Lam(String, CoreTerm, @source.SourceLoc, Int32, Bool)
-  /// (func, spine, looseBound, hasMeta)；断言 `func` 不是 `App`、`spine` 非空
-  App(CoreTerm, Array[CoreTerm], Int32, Bool)
+  /// (func, spine, looseBound, hasMeta)；`func` 不是 `App`，`spine` 非空且不可变
+  App(CoreTerm, ReadOnlyArray[CoreTerm], Int32, Bool)
   /// (dom, cod, varName, loc, looseBound, hasMeta)
   Pi(CoreTerm, CoreTerm, String?, @source.SourceLoc, Int32, Bool)
   /// (loc)
@@ -188,15 +188,20 @@ pub fn lam(
 pub fn app(func : CoreTerm, arg : CoreTerm) -> CoreTerm {
   match func {
     App(func1, spine, bound, hasMeta) => {
-      let newSpine = Array::new(capacity=spine.length() + 1)
-      newSpine.append(spine[:])
-      newSpine.push(arg)
+      let len = spine.length()
+      let new_spine = ReadOnlyArray::makei(len + 1, i => {
+        if i < len {
+          spine[i]
+        } else {
+          arg
+        }
+      })
       let newBound = if bound > arg.loose_bound() {
         bound
       } else {
         arg.loose_bound()
       }
-      App(func1, newSpine, newBound, hasMeta || arg.has_meta())
+      App(func1, new_spine, newBound, hasMeta || arg.has_meta())
     }
     _ =>
       App(
@@ -213,22 +218,38 @@ pub fn app(func : CoreTerm, arg : CoreTerm) -> CoreTerm {
 }
 
 ///|
-/// 多元智能构造器。对应 Java 版 `CoreTerm.app(func, spine)`：spine 为空则原样返回。
+/// 多元智能构造器。复制实参以隔离调用方的后续修改，实参为空则原样返回。
 pub fn app_spine(func : CoreTerm, spine : Array[CoreTerm]) -> CoreTerm {
   if spine.is_empty() {
     return func
   }
+  app_readonly_spine(func, ReadOnlyArray::from_array(spine[:]))
+}
 
-  let func = match func {
-    App(func1, spine1, _, _) => {
-      let merged = Array::new(capacity=spine1.length() + spine.length())
-      merged.append(spine1[:])
-      merged.append(spine[:])
-      (func1, merged)
+///|
+/// 复用已保存的不可变实参序列，首项也是应用时将两组实参合并。
+fn app_readonly_spine(
+  func : CoreTerm,
+  spine : ReadOnlyArray[CoreTerm],
+) -> CoreTerm {
+  if spine.is_empty() {
+    return func
+  }
+
+  let (func, spine) = match func {
+    App(head, prefix, _, _) => {
+      let len = prefix.length()
+      let merged = ReadOnlyArray::makei(len + spine.length(), i => {
+        if i < len {
+          prefix[i]
+        } else {
+          spine[i - len]
+        }
+      })
+      (head, merged)
     }
     _ => (func, spine)
   }
-  let (func, spine) = func
 
   let mut spine_bound = 0
   let mut has_meta = func.has_meta()
@@ -390,8 +411,11 @@ pub impl Eq for CoreTerm with fn equal(term1 : CoreTerm, term2 : CoreTerm) -> Bo
           Var(n2, _) => if n1 != n2 { return false }
           _ => return false
         }
-      // 元变量按对象身份判等，而引用相等的情形已在循环开头跳过
-      Meta(_) => return false
+      Meta(m1) =>
+        match t2 {
+          Meta(m2) => if m1 != m2 { return false }
+          _ => return false
+        }
       Ann(term11, type1, _, _, _) =>
         match t2 {
           Ann(term12, type2, _, _, _) => {

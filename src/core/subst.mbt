@@ -197,7 +197,7 @@ fn subst_rec(
           if physical_equal(new_func, func) {
             term
           } else {
-            app_spine(new_func, spine)
+            app_readonly_spine(new_func, spine)
           }
         Some(arr) => app_spine(new_func, arr)
       }
@@ -335,7 +335,7 @@ fn subst_stack(
               } else if arguments_changed {
                 app_spine(new_func, new_args)
               } else {
-                app_spine(new_func, spine)
+                app_readonly_spine(new_func, spine)
               },
             )
           }

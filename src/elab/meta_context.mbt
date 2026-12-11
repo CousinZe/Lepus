@@ -162,9 +162,9 @@ pub fn MetaContext::expect_solve(
 }
 
 ///|
-/// 按创建先后顺序返回所有元变量求解条目（返回内部数组，调用方不得修改）。
+/// 按创建顺序返回求解条目的快照。条目本身仍反映后续求解结果。
 pub fn MetaContext::solves(self : MetaContext) -> Array[MetaSolve] {
-  self.order
+  self.order.copy()
 }
 
 ///|
@@ -179,9 +179,9 @@ pub fn MetaContext::add_constraint(
 }
 
 ///|
-/// 按收集先后顺序返回所有约束（返回内部数组，调用方不得修改）。
+/// 按收集顺序返回约束列表的快照。
 pub fn MetaContext::constraints(self : MetaContext) -> Array[Constraint] {
-  self.constraint_list
+  self.constraint_list.copy()
 }
 
 ///|

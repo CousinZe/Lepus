@@ -329,3 +329,32 @@ test "core term equals and hash deep and structural" {
   assert_true(set.contains(deepApp2))
   assert_true(!set.contains(deepLamDiffLeaf))
 }
+
+///|
+test "core term equality preserves meta identity across wrappers" {
+  let data = new_meta_data("m", 0, @source.nil_sentinel())
+  let first = meta_of(data)
+  let second = meta_of(data)
+  let distinct = meta("m", 0, @source.nil_sentinel())
+  assert_true(first == second)
+  assert_true(hash_of(first) == hash_of(second))
+  assert_true(first != distinct)
+  assert_true(app(univ_nil, first) == app(univ_nil, second))
+  assert_true(app(univ_nil, first) != app(univ_nil, distinct))
+}
+
+///|
+test "core term app spine is independent of the input array" {
+  let f = tv("f")
+  let args = [tvd(0), univ_nil]
+  let term = app_spine(f, args)
+  args[0] = univ_nil
+  args[1] = tmeta("m")
+  args.clear()
+
+  assert_true(spine_of(term) == [tvd(0), univ_nil])
+  assert_true(!is_locally_closed(term))
+  assert_eq(term.loose_bound(), 1)
+  assert_true(!term.has_meta())
+  assert_true(inst(term, univ_nil) == app_spine(f, [univ_nil, univ_nil]))
+}

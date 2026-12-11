@@ -173,3 +173,29 @@ test "meta context solve lifecycle and type checker reduction integration" {
     None => abort("id 应已求解")
   }
 }
+
+///|
+test "meta context snapshots protect unsolved metas and constraints" {
+  let mctx = make_meta_context()
+  let solve = mctx.fresh_meta_named("m", @core.univ_nil)
+  let meta_term = @core.meta_of(solve.meta())
+  let loc = @source.nil_sentinel()
+  let ctx = @core.make_context_default().enter("snapshot")
+  mctx.add_constraint(meta_term, @core.univ_nil, ctx, loc)
+
+  mctx.solves().clear()
+  mctx.constraints().clear()
+
+  assert_true(mctx.lookup_solve(solve.meta()) is Some(_))
+  assert_eq(mctx.solves().length(), 1)
+  assert_true(mctx.has_unsolved())
+  assert_eq(mctx.constraints().length(), 1)
+  let diagnostic = try {
+    check_unsolved_metas(mctx, loc)
+    ""
+  } catch {
+    e => @exc.format_type(e)
+  }
+  assert_true(diagnostic.contains("存在未解决的元变量"))
+  assert_true(diagnostic.contains("?m₀ = Type"))
+}

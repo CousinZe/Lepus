@@ -230,7 +230,14 @@ pub fn naive_whnf(
         match acc {
           Lam(_, body, _, _, _) =>
             acc = naive_whnf(ctx, mctx, naive_inst(body, spine[i]))
-          _ => return app_spine(acc, drop_from(spine, i))
+          _ => {
+            let remaining : ReadOnlyArray[CoreTerm] = if i == 0 {
+              spine
+            } else {
+              ReadOnlyArray::from_array(spine[i:])
+            }
+            return app_readonly_spine(acc, remaining)
+          }
         }
       }
       acc

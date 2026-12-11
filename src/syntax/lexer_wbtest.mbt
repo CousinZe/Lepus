@@ -239,3 +239,15 @@ test "test hole tokens" {
     got_eoi(),
   ])
 }
+
+///|
+/// 审计复现：U+3000 是 Java 词法空白，U+2603 在 Java 中也不是标识符字符。
+test "port audit: Unicode whitespace and symbols become identifiers" {
+  let (with_space, _) = next_token(parse_context(
+    "Check\u{3000}Type.", "<test>", Map::new(),
+  ))
+  assert_true(with_space.kind() == Ident)
+  assert_eq(with_space.lexeme(), "Check\u{3000}Type")
+  let (symbol, _) = next_token(parse_context("\u{2603}", "<test>", Map::new()))
+  assert_true(symbol.kind() == Ident)
+}

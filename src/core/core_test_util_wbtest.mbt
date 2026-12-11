@@ -64,7 +64,7 @@ fn name_of(t : CoreTerm) -> Name {
 
 ///|
 /// 取出应用的实参序列。
-fn spine_of(t : CoreTerm) -> Array[CoreTerm] {
+fn spine_of(t : CoreTerm) -> ReadOnlyArray[CoreTerm] {
   match t {
     App(_, spine, _, _) => spine
     _ => abort("expected App")
