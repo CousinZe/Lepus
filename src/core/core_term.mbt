@@ -144,11 +144,28 @@ pub fn var_dbi(dbi : Int32, loc : @source.SourceLoc) -> CoreTerm {
 }
 
 ///|
-/// 构造元变量。对应 Java 版 `CoreTerm.meta(name, n, loc)`（对象身份 fresher）。
-pub fn meta(name : String, n : Int32, loc : @source.SourceLoc) -> CoreTerm {
+/// 分配新的元变量数据（对象身份 fresher，全局单调 `id`）。
+pub fn new_meta_data(
+  name : String,
+  n : Int32,
+  loc : @source.SourceLoc,
+) -> MetaData {
   let id = meta_counter.val
   meta_counter.val = id + 1
-  Meta({ id, name, n, loc, })
+  { id, name, n, loc, }
+}
+
+///|
+/// 构造元变量。对应 Java 版 `CoreTerm.meta(name, n, loc)`（对象身份 fresher）。
+pub fn meta(name : String, n : Int32, loc : @source.SourceLoc) -> CoreTerm {
+  Meta(new_meta_data(name, n, loc))
+}
+
+///|
+/// 由既有 `MetaData` 构造元变量项。
+/// `CoreTerm` 的构造器对包外只读，故繁饰器等跨包调用方经此工厂构造。
+pub fn meta_of(m : MetaData) -> CoreTerm {
+  Meta(m)
 }
 
 ///|
