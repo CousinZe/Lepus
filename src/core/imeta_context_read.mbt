@@ -1,6 +1,8 @@
 ///|
 /// 元变量语境只读接口。对应 Java 版 `IMetaContextRead`。
-pub trait IMetaContextRead {
+///
+/// `pub(open)`：繁饰器（`elab` 包）的 `MetaContext` 需要在包外实现此接口。
+pub(open) trait IMetaContextRead {
   ///| 查询元变量条目；未绑定时返回 `None`。
   fn lookup_meta(Self, MetaData) -> MetaEntry?
 }
