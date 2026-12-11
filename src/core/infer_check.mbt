@@ -74,6 +74,8 @@ pub fn ic_def_eq(
 
     match (w1, w2) {
       (Univ(_), Univ(_)) => ()
+      // 未解元变量按对象身份判等（`MetaData.id` 全局唯一）
+      (Meta(m1), Meta(m2)) => if m1.id != m2.id { return false }
       (Var(Free(f1), _), Var(Free(f2), _)) => if f1.id != f2.id { return false }
       (Pi(dom1, cod1, name1, _, _, _), Pi(dom2, cod2, name2, _, _, _)) => {
         if !physical_equal(cod1, cod2) {
