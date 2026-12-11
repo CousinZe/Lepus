@@ -1,58 +1,53 @@
-# AGENTS.md — lepus (petrel 的 MoonBit re-vibe)
+# Project Agents.md Guide
 
-lepus 是 [petrel](../petrel)（试验性依值类型 Lambda 演算，Java 实现）的 MoonBit 重写。
-首要目标：**行为与 Java 版对齐**，其次才是惯用化改写。所有公开语义（打印格式、错误信息文本、
-规约与判等结果）以 Java 版为预言（golden）。
+This is a [MoonBit](https://docs.moonbitlang.com) project.
 
-## 阶段纪律（Vibe Coding 计划）
+You can browse and install extra skills here:
+<https://github.com/moonbitlang/skills>
 
-以下每一阶段 = 一次可独立验收的会话，按序进行（syntax 与 core 可并行，CLI 与 playground 可并行）：
+## Project Structure
 
-1. **util** — `SnocList`、`TextUtil`（`ConsList` 为死代码不移植）
-2. **syntax** — `SourceLoc`、词法、`ParseContext`、`Operator`、`Parser`（语法见 `testdata/syntax.bnf`）
-3. **core** — `Name`、`CoreTerm`、`Subst`/`NaiveSubst`、`Context`/`LocalContext`、`NaiveChecker`、`InferCheck`
-4. **elab** — `Scope`、`MetaSource`、`MetaSolve`、`MetaContext`、`MCElaborator`
-5. **cmd/petrel** — CLI + REPL；此后运行 `tools/golden.ps1` 做金标差分
-6. **playground** — Web 前端（wasm-gc）
+- MoonBit packages are organized per directory; each directory contains a
+  `moon.pkg` file listing its dependencies. Each package has its files and
+  blackbox test files (ending in `_test.mbt`) and whitebox test files (ending in
+  `_wbtest.mbt`).
 
-每阶段的提交门槛：`moon fmt && moon check --target wasm-gc && moon test --target wasm-gc` 全绿，
-移植的 JUnit 测试全部落地，且不破坏前一阶段的测试。
+- In the toplevel directory, there is a `moon.mod` file listing module
+  metadata.
 
-## 移植映射约定
+## Coding convention
 
-- Java `sealed interface` + `record` → MoonBit `enum`（构造子字段具名）。
-- Java 记录里缓存的 `looseBound`/`hasMeta` 等字段落为构造子字段；此类节点只能经智能构造器
-  （`lam`/`app`/`pi`…）创建，禁止手工拼接。
-- `@ObjectIdentity`（Java `Name.Free`、`CoreTerm.Meta` 的对象身份）→ `struct` 携带全局单调
-  `id : Ref[Int]` 计数器分配的身份字段，`Eq`/`Hash` 按 `id`。
-- `ImmutableSeq` → `Array`（约定为不可变，不得原地修改）；`ImmutableChampMap` →
-  `@immut/hashmap.HashMap`；`IdentityHashMap` → `HashMap[Int, _]`（按 id 键）。
-- `Pair<T1, T2>` → 元组 `(T1, T2)`；`FP.Func2` → 闭包。
-- 受检异常族（`PetrelException` 及其子类）→ `suberror`（各自定义 `format() -> String`），
-  函数签名用 `raise`；Java `assert` → `assert_true`/`guard`（发布构建下编译期消除）。
-- 深递归沿用 Java 版的 fuel + 显式栈回退（wasm-gc 调用栈较浅）；天然迭代的算法保持迭代。
-- 打印（`toString`）：实现 `Show::to_string`，输出与 Java 版逐字节一致（含 `𝔻`、上下标等字体字符）。
-- 注释与文档一律简体中文；`///|` 分块；行宽 100。
+- MoonBit code is organized in block style, each block is separated by `///|`,
+  the order of each block is irrelevant. In some refactorings, you can process
+  block by block independently.
 
-## 命名与依赖方向
+- Try to keep deprecated blocks in file called `deprecated.mbt` in each
+  directory.
 
-```
-src/util   （无依赖）
-src/exc    （无依赖） LexicalError / ParseError / SyntaxError / PetrelError / TypeError
-src/syntax （util, exc）
-src/core   （util, syntax  —— 仅使用 SourceLoc）
-src/elab   （core, syntax, util, exc）
-src/cmd/petrel   （elab…）pkgtype=executable
-src/playground   （elab…）wasm-gc link 导出，供 web/ 加载
-```
+## Tooling
 
-禁止反向依赖与跨层引用。
+- `moon fmt` is used to format your code properly.
 
-## 测试与金标
+- `moon ide` provides project navigation helpers like `peek-def`, `outline`, and
+  `find-references`. See $moonbit-agent-guide for details.
 
-- `_test.mbt` 黑盒 / `_wbtest.mbt` 白盒；优先 `assert_eq`，结构化输出用 `inspect`。
-- Java 版 JUnit 测试逐一移植；共性行为（`Subst` vs `NaiveSubst`）共用同一用例函数。
-- `tools/golden.ps1`：
-  - `-Mode java`：用 petrel 的 `CLIMain`（需 petrel 已 `mvn compile`）为 `testdata/example/*.pl12`
-    生成 `testdata/golden/*.out`（`NO_COLOR=1`）；
-  - `-Mode moon`：`moon run` MoonBit CLI 与金标逐文件 diff。
+- `moon info` is used to update the generated interface of the package, each
+  package has a generated interface file `.mbti`, it is a brief formal
+  description of the package. If nothing in `.mbti` changes, this means your
+  change does not bring the visible changes to the external package users, it is
+  typically a safe refactoring.
+
+- In the last step, run `moon info && moon fmt` to update the interface and
+  format the code. Check the diffs of `.mbti` file to see if the changes are
+  expected.
+
+- Run `moon test` to check tests pass. MoonBit supports snapshot testing; when
+  changes affect outputs, run `moon test --update` to refresh snapshots.
+
+- Prefer `assert_eq` or `assert_true(pattern is Pattern(...))` for results that
+  are stable or very unlikely to change. For snapshot tests that record
+  structured debugging output, derive `Debug` and use `debug_inspect`, rather
+  than deriving `Show` for debugging. For solid, well-defined results (e.g.
+  scientific computations), prefer assertion tests. You can use
+  `moon coverage analyze > uncovered.log` to see which parts of your code are
+  not covered by tests.
