@@ -117,6 +117,24 @@ TL;DR：lepus 根目录直接作为 MoonBit module（moon CLI 管理，preferred
       - 备注：依赖 elab.MetaContext 的用例（元变量解引用/求解/同余）待 Phase 4；
         Java `assertThrows(AssertionError)` 的断言路径在 MoonBit 为 abort 不可捕获，
         只移植合法流程与隔离性断言
-- [ ] Phase 4 elab
+- [x] Phase 4 elab：
+      - src/elab：Scope（词法作用域链 + ScopeEntry，同名先到先得）、MetaSource
+        （7 种来源 + 跨参数组展平取参、`_` 归一化为空串）、MetaSolve（条目缓存与
+        同步写入解）、MetaContext（按创建保序的元变量表 + 约束队列，实现
+        IMetaContextRead）、IElaborator（Axiom/Definition/Check 结果类型、默认方法
+        改写为泛型函数 elaborate_check/elaborate_command、check_unsolved_metas
+        诊断汇总）、MCElaborator（只收集不求解的繁饰器，infer/check/constraintEq/
+        freshMetaTerm 望远镜提升，Double Check 用 RejectMeta 终检）
+      - 测试：meta_context_wbtest.mbt（MetaContextTest 2 组）、
+        mc_elaborator_wbtest.mbt（MCElaboratorTest 4 组：Leibniz 等式与依值组合子
+        程序、入口点/遮蔽/下划线绑定、望远镜提升与带值局部内联、元变量首项应用与
+        checkFun 分段约束、未解元变量诊断与原子性）、mc_elaborator_audit_wbtest.mbt
+        （MCElaboratorAuditTest 3 组缺陷复现）；共享辅助在 elab_test_util_wbtest.mbt
+      - 验收：moon test --target wasm-gc 132/132 全绿；moon check 0 errors
+      - 备注：core 侧补了 `new_meta_data`/`meta_of` 跨包工厂（pub enum 构造器对包外
+        只读）、`IMetaContextRead` 改为 `pub(open)` 供 elab 实现、
+        `InferCheck.defEq` 补未解元变量按身份判等（原实现落到 default 分支直接
+        返回 false，导致同一元变量应用两侧也不相等）；syntax 侧新增 ast_factory.mbt
+        供手工拼装 AST
 - [ ] Phase 5 CLI + REPL
 - [ ] Phase 6 Web Playground
