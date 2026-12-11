@@ -1,0 +1,79 @@
+## Plan: Petrel → MoonBit re-vibe（lepus）
+
+TL;DR：lepus 根目录直接作为 MoonBit module（moon CLI 管理，preferred-target = wasm-gc）。自底向上分 7 个阶段（脚手架 → util → syntax → core → elab → CLI/REPL → Web Playground），每阶段 = 一次可独立验收的 vibe 会话。架构与 Java 版对齐（局部无名 + 自由名身份 + MCElaborator 只收集不求解），实现按 MoonBit 惯用法改写。行为一致性：移植 JUnit 测试为 MoonBit test/inspect 快照 + Java CLI 跑 example 生成金标做差分。
+
+### 用户决策
+- 范围：util / syntax / core / elab / CLI+REPL / Web Playground；不含 Swing GUI（GUIMain 目前只是主题展示）、不含 petrel-inspect、tools/。
+- 后端：wasm-gc 为主。
+- 策略：架构对齐，局部按 MoonBit 习惯改写。
+- 布局：lepus 根即 module。
+- 测试预言：移植 JUnit + Java 金标差分。
+
+### 映射约定（贯穿全阶段）
+- sealed interface + record → enum（带标签字段）；Java 记录里缓存的 looseBound/hasMeta 作为构造子字段，只能经智能构造器创建。
+- @ObjectIdentity（Name.Free、CoreTerm.Meta）→ struct 带全局单调计数器 id，Eq/Hash 按 id；不用 physical_equal（wasm-gc 下可用但哈希不便）。
+- ImmutableSeq → Array（约定不可变）或 @immut/array；ImmutableChampMap → @immut/hashmap；IdentityHashMap → HashMap[Int, _]（按 id）。
+- 受检异常 → suberror（LexicalError / ParseError / TypeError，共同 format() 方法）+ raise。
+- Pair<T, ParseContext> 返回 → 元组；ParseContext 保持值语义（struct + 复制）。
+- 显式栈：Subst 保留 fuel + 显式栈回退（wasm-gc 栈较浅），defEq/whnf 本就是循环，照搬。
+- 注释/文档：简体中文，/// 文档注释；100 列、4 空格（moon fmt 为准）。
+
+### Phase 0 脚手架（阻塞后续一切）
+1. 在 lepus 根运行 moon new / 手写 moon.mod.json（name doki7/lepus，preferred-target wasm-gc，依赖 moonbitlang/x 用于 fs/sys）。
+2. 建包骨架：src/util、src/syntax、src/core、src/elab、src/cmd/petrel（is-main）、src/playground（link wasm-gc exports）、各 moon.pkg.json 的 import 依赖链 util ← syntax ← core ← elab ← cmd/playground。
+3. 拷贝 petrel-core/src/main/resources/resources/example/*.pl12 与 syntax.bnf 到 lepus/testdata/。
+4. tools/golden 脚本（PowerShell）：用 petrel 的 Maven 构建产物跑 Java CLIMain 对每个 example 产出 testdata/golden/*.out。
+5. AGENTS.md：写入上述映射约定、"一阶段一会话、先测后码、moon check/test 全绿再提交"规则。
+6. Spike：验证 wasm-gc 下 moon run 能否读文件与 stdin（moonbitlang/x/fs、@sys）；若不可行，CLI 包额外允许 native/js 目标，库包保持全目标可编译。
+验收：moon check、moon test（空）通过；golden 文件生成。
+
+### Phase 1 util（依赖 0）
+- SnocList（含 fork 所需的持久结构）、ConsList（或直接用 @immut/list 并写薄封装）、TextUtil.subscriptNum（含 𝔻 代理对字符）。
+- 移植 SnocListTest、ConsListTest、IdentityMapTest（后者改测 id 映射）。
+验收：moon test -p util 全绿。
+
+### Phase 2 syntax（依赖 1；可与 Phase 3 前半并行）
+- SourceLoc（含 NIL）、Token + Kind + KEYWORDS_MAP/BVR_KEYWORDS_MAP、ParseContext（IDLE/BVR/WVR 模式、nextToken、注释 (* *)、字符串、自然数用 BigInt）、Operator（Notation 优先级/结合性）、Expr/Command/ParamGroup/Argument/Program、Parser（按 syntax.bnf：axiom/check/definition/notation/macro、fun/forall/arrow/ann/app/binary-tail/隐式与具名实参）。
+- 移植 LexerTest、ParserTest、AuditRegressionTest。
+验收：moon test -p syntax 全绿；对 testdata 两个 example 解析不报错。
+
+### Phase 3 core（依赖 1，syntax 仅用 SourceLoc）
+- Name（Free{id,name} / Bound(dbi)，打印格式一致）、CoreTerm（Ann/Var/Meta/Lam/App 扁平 spine/Pi/Univ，智能构造器 ann/var/lam/app/pi/univ，is_locally_closed、equals 语义、toString 打印与 Java 字节级一致）。
+- ISubst trait + Subst（inst/instN/open/close/closeN/subst，fuel 剪枝）与 NaiveSubst 参照实现。
+- IContext trait、Context（全局）、LocalContext（@immut/hashmap + SnocList localNames，bind/unbind LIFO 断言，fork、isLocal/isGlobal）。
+- MetaEntry、IMetaContextRead trait（RejectMeta/NoMeta 哨兵）。
+- ITypeChecker trait、NaiveChecker、InferCheck（whnf 多 λ 一次 instN、defEq 显式栈、congruentByIdentity；infer/check 若 Java 版仍 Unsupported 则保持一致）。
+- 移植 CoreTermTest、SubstTestBase→共享测试函数跑 Subst 与 NaiveSubst、ContextTest、InferCheckTestBase/InferCheckTest、NaiveCheckerTest。
+验收：moon test -p core 全绿；Subst 与 NaiveSubst 在同一用例集上结果相等。
+
+### Phase 4 elab（依赖 2、3）
+- Scope（父链、lookupLocalEntry、alreadyDefined 报错）、MetaSource（defaultName）、MetaSolve、MetaContext（freshMeta 命名计数、solve、TermEq 约束收集、保序）、IElaborator（Result.Axiom/Definition/Check、checkUnsolvedMetas）、MCElaborator（elaborateAxiom/Definition/Check、表达式 infer/check、piOver 望远镜提升与带值局部变量内联、freshMetaTerm、Double Check 用 RejectMeta 调核心检查器并 addTrace）。
+- Elaborator.java 若为空壳则不移植。
+- 移植 MetaContextTest、MCElaboratorTest、MCElaboratorAuditTest、ZzProbeTest。
+- 参考 doc/petrel/metavariable-implementation-plan.md 与 mc-elaborator-audit.md。
+验收：moon test -p elab 全绿；错误信息文本与 Java 一致。
+
+### Phase 5 CLI + REPL（依赖 4、Phase 0 spike）
+- src/cmd/petrel：参数 -h/--help、-i/--interactive、文件列表（--gui 输出"不支持"）；executeFile/executeBuffer 逐命令繁饰；打印 Axiom/Definition/Check 格式与 Java 一致；ANSI 色（NO_COLOR、TERM=dumb）。
+- REPL：:quit/:help/:cancel/:reset/:env/:type/:whnf/:load，多行缓冲 checkBufferState + hasUnclosedComment。
+- 移植 CLIMainTest（抽出纯函数 run(args, input) -> (code, out, err) 以便测试）。
+- 金标差分：tools/golden 再跑 moon run src/cmd/petrel -- testdata/example/x.pl12，与 golden/*.out 比较（NO_COLOR=1）。
+验收：差分零差异；CLIMainTest 移植通过。
+
+### Phase 6 Web Playground（依赖 4；与 5 并行）
+- src/playground：导出 pub fn（如 run_source(String) -> String、reset()、type_of(String)），moon.pkg.json link.wasm-gc.exports，启用 js-string builtins 以便字符串跨边界。
+- web/index.html + main.js：加载 target/wasm-gc/release/build/playground/playground.wasm，左侧编辑器（textarea 即可）、右侧输出，预置 church.pl12 示例。
+- 安全：输出用 textContent 渲染，不用 innerHTML。
+验收：本地 http 静态服务打开页面，church.pl12 输出与 golden 一致。
+
+### 并行性
+- Phase 2 与 Phase 3 可并行（core 只依赖 syntax 的 SourceLoc，可先在 Phase 2 首步完成）。
+- Phase 5 与 Phase 6 可并行。
+
+### 验证总表
+- 每阶段：moon fmt、moon check --target wasm-gc、moon test --target wasm-gc。
+- 结束：moon test --target all（库包）；tools/golden 差分零差异；浏览器手测 playground。
+
+### 不在范围内
+- Swing GUI、petrel-inspect 插件、tools/deepseek-search & forwarder。
+- README 中未完成的目标（Miller 合一、归纳类型等）——只移植现状，新功能放后续计划。

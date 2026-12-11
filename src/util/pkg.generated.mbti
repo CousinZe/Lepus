@@ -1,0 +1,37 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "doki7/lepus/src/util"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn[T] nil() -> SnocList[T]
+
+pub fn[T] snoc(SnocList[T], T) -> SnocList[T]
+
+pub fn subscript_num(String, Int32) -> String
+
+pub fn superscript_num(String, Int32) -> String
+
+pub fn weld(Array[String]) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub enum SnocList[T] {
+  Nil
+  Snoc(SnocList[T], T, Int32)
+}
+pub fn[T] SnocList::any_of(Self[T], (T) -> Bool) -> Bool
+pub fn[T] SnocList::from(Array[T]) -> Self[T]
+pub fn[T] SnocList::length(Self[T]) -> Int32
+pub fn[T] SnocList::rev_get(Self[T], Int32) -> T raise Failure
+pub fn[T] SnocList::to_list(Self[T]) -> Array[T]
+pub fn[T : Show] SnocList::to_string(Self[T]) -> String
+pub impl[T : Show] Show for SnocList[T]
+
+// Type aliases
+
+// Traits

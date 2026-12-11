@@ -1,0 +1,24 @@
+  Definition Eq : (A : Type) → (x : A) → (y : A) → Type
+    := λA. λx. λy. (P : A → Type) → P x → P y.
+  Definition refl : (A : Type) → (x : A) → Eq A x x
+    := λA. λx. λP. λpx. px.
+  Definition CBool : Type
+    := (R : Type) → R → R → R.
+  Definition ctrue : CBool
+    := λR. λt. λ_. t.
+  Definition cfalse : CBool
+    := λR. λ_. λf. f.
+  Definition cand : (a : CBool) → (b : CBool) → CBool
+    := λa. λb. λR. λt. λf. a R (b R t f) f.
+  Definition cnot : (a : CBool) → CBool
+    := λa. λR. λt. λf. a R f t.
+  Definition CNat : Type
+    := (R : Type) → (R → R) → R → R.
+  Definition c0 : CNat
+    := λR. λ_. λz. z.
+  Definition csucc : (n : CNat) → CNat
+    := λn. λR. λs. λz. s (n R s z).
+  Definition cadd : (m : CNat) → (n : CNat) → CNat
+    := λm. λn. λR. λs. λz. m R s (n R s z).
+  Definition cmul : (m : CNat) → (n : CNat) → CNat
+    := λm. λn. λR. λs. λz. m R (n R s) z.

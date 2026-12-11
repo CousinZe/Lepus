@@ -1,0 +1,5 @@
+Axiom Chuigda : Type.
+
+Axiom Just : forall {A : Type}, A -> Type.
+
+Check Just Chuigda.

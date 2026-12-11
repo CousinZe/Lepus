@@ -1,0 +1,75 @@
+program ::= command*
+
+command ::= axiom
+          | check
+          | definition
+          | notation
+          | macro
+
+axiom ::= axiom-keyword identifier+ ":" expr "."
+
+axiom-keyword ::= "Axiom"
+                | "Postulate"
+                | "Assumption"
+
+check ::= "Check" expr "."
+
+definition ::= definition-keyword identifier param-group* ":" expr ":=" expr "."
+
+definition-keyword ::= "Definition"
+                     | "Theorem"
+                     | "Lemma"
+                     | "Conjecture"
+                     | "Corollary"
+                     | "Hypothesis"
+                     | "Proposition"
+
+param-group ::= "(" identifier+ type-ann? ")"
+              | "{" identifier+ type-ann? "}"
+
+simple-param-group ::= identifier+ type-ann?
+
+type-ann ::= ":" expr
+
+notation ::= "Notation" assoc prec "(" identifier ")" ":=" expr "."
+
+macro ::= "Macro" identifier ("(" identifier+ ")")? ":=" expr "."
+
+assoc ::= "left" | "right"
+
+prec ::= nat
+
+expr ::= fun | pi | ann
+
+ann ::= arrow (":" expr)?
+
+pi ::= "forall" param-group "," expr
+
+fun ::= "fun" param-group+ "=>" expr
+      | "fun" simple-param-group "=>" expr
+
+arrow ::= term ("->" arrow)?
+
+term ::= app binary-tail*
+
+binary-tail ::= op app
+
+app ::= atom arg*
+
+arg ::= atom
+      | "{" expr "}"
+      | "{" identifier "=" expr "}"
+
+atom ::= univ
+       | lit
+       | hole
+       | paren
+       | identifier
+
+univ ::= "Type"
+
+lit ::= nat | string
+
+hole ::= "_"
+
+paren ::= "(" expr ")"

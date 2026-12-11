@@ -1,0 +1,19 @@
+(* 莱布尼茨相等性 *)
+Definition Eq (A : Type) (x y : A) : Type :=
+    forall (P : A -> Type), P x -> P y.
+Definition refl (A : Type) (x : A) : Eq A x x :=
+    fun P px => px.
+
+(* 邱奇布尔值 *)
+Definition CBool : Type := forall (R : Type), R -> R -> R.
+Definition ctrue : CBool := fun R t _ => t.
+Definition cfalse : CBool := fun R _ f => f.
+Definition cand (a b : CBool) : CBool := fun R t f => a R (b R t f) f.
+Definition cnot (a : CBool) : CBool := fun R t f => a R f t.
+
+(* 邱奇自然数 *)
+Definition CNat : Type := forall (R : Type), (R -> R) -> R -> R.
+Definition c0 : CNat := fun R _ z => z.
+Definition csucc (n : CNat) : CNat := fun R s z => s (n R s z).
+Definition cadd (m n : CNat) : CNat := fun R s z => m R s (n R s z).
+Definition cmul (m n : CNat) : CNat := fun R s z => m R (n R s) z.
