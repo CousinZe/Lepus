@@ -77,3 +77,28 @@ TL;DR：lepus 根目录直接作为 MoonBit module（moon CLI 管理，preferred
 ### 不在范围内
 - Swing GUI、petrel-inspect 插件、tools/deepseek-search & forwarder。
 - README 中未完成的目标（Miller 合一、归纳类型等）——只移植现状，新功能放后续计划。
+
+### 进度跟踪
+- [x] Phase 0 脚手架（moon.mod、gold 脚本、AGENTS.md）— commit 408cdb3
+- [x] Phase 1 util（SnocList、TextUtil；ConsList/IdentityMap 按 MoonBit 惯例并入核心
+      集合 @immut/list 与 Map，未单独建薄封装）
+- [x] Phase 2 syntax：
+      - src/source：SourceLoc（Point/Range/Nil、Isnad、span/point/range_loc/nil）
+      - src/exc：PetrelExc + LexicalError/ParseError/TypeError（suberror）+ make_exc/
+        add_trace*/format* 工厂（对应 Java SyntaxError/TypeError/ParseError 族）
+      - src/syntax：Kind/Token（Java 语义 Eq、Show=lexeme）、ParseContext（值语义 +
+        nextToken 词法核心）、Operator/Assoc、Expr/Command/ParamGroup/Argument/Program、
+        parser.mbt（parse_program/command/axiom/check/definition/notation/macro/
+        expr_impl/fun/pi/ann/arrow/term(Pratt)/app/implicit-arg/atom/param-group*/
+        ident-list/expect-consume/expected-any-of-got/match-token/assoc、
+        check_name_shadowing）
+      - 测试：lexer_wbtest.mbt（LexerTest 全量 18 断言组）、parser_wbtest.mbt
+        （ParserTest 全量 44 断言组）；AuditRegressionTest 在 Java 侧已注释 @Test 不移植
+      - 验收：moon test --target wasm-gc 83/83 全绿；moon check 0 errors
+      - 备注：parser 统一 `raise Error` 覆盖 Lexical+Parse 两类 suberror（对应 Java
+        `throws SyntaxError`）；BigInt 优先级边界用 compare_int(±2^31) 替代
+        intValueExact；`while true` 函数尾部配 abort 兜底（MoonBit loop 系迭代结构）
+- [ ] Phase 3 core
+- [ ] Phase 4 elab
+- [ ] Phase 5 CLI + REPL
+- [ ] Phase 6 Web Playground
